@@ -388,12 +388,13 @@ void calculatePixel2(int x, int y, unsigned char& r, unsigned char& g, unsigned 
     // x = halfWidth/tan(halfFOV/(180/Pi))
     float Adj = halfWidth / tan(halfFOV/(180/PI));
     // Now, I can simply use Adj and calculate OppX using the pixel value
-    float OppX;
-    if (leftOfCamera) {
-        OppX = (0 - halfWidth) + x;
-    } else {
-        OppX = x - halfWidth;
-    }
+    // float OppX;
+    // if (leftOfCamera) {
+    //     OppX = (0 - halfWidth) + x;
+    // } else {
+    //     OppX = x - halfWidth;
+    // }
+    float OppX = (x + 0.5f) - halfWidth;
     // Now calculate OppY
     bool aboveCamera;
     if (y < halfHeight) {
@@ -401,12 +402,14 @@ void calculatePixel2(int x, int y, unsigned char& r, unsigned char& g, unsigned 
     } else {
         aboveCamera = false;
     }
-    float OppY;
-    if (aboveCamera) {
-        OppY = y + halfHeight;
-    } else {
-        OppY = halfHeight - y;
-    }
+
+    // float OppY;
+    // if (aboveCamera) {
+    //     OppY = y + halfHeight;
+    // } else {
+    //     OppY = halfHeight - y;
+    // }
+    float OppY = halfHeight - (y + 0.05f);
     rayCameraVector = normalizeRay(glm::vec3(OppX, OppY, Adj));
     glm::vec3 rayWorldVector; // The rays direction relative to the world
     rayWorldVector = 
