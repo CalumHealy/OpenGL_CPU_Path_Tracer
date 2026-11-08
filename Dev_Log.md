@@ -254,3 +254,58 @@ glm::vec3 rayWorld =
 rayWorld = glm::normalize(rayWorld);
 ```
 I had a line written out dividing the FOV by the number of pixels, but then realized that the closer to each edge of the screen you go, the less degrees each pixel gets. It is not constant. 
+
+## 8/11/2026 21:56
+I added some interactivity in the form of button detection moving the first vertex in the vertex list. One triangle uses this vertex and I can see it moving, however it moves in the wrong direction (up and down are currently implemented). I'm printing the coordinate values and they seem to be changing correctly, but the triangle actually being shown is moving in the wrong direction, so something is wrong with the rendering, it seems.  
+Also, I implemented resetting of the pixel colour value accumulation, so when something moves, the previously calculated values are discarded and the iterations number is reset to 0. This prevents "ghosting". 
+
+## 8/11/2026 22:13
+I changed the OppY definition from 
+```
+float OppY = halfHeight - (y + 0.5f);
+```
+to 
+```
+float OppY = (y + 0.5f) - halfHeight;
+```
+This has corrected the orientation of the image, and the vertex now moves in the correct direction. However, the original definition is the mathematically correct one, and the change is a workaround for inconsistent direction conventions between world-space and screen-space, I think. I would like to fix that issue rather than use a workaround which might cause issues in the future.  
+
+There are three different coordinate systems in the path tracer:
+ - World space: Where objects exist in the scene/physically. 
+ - Camera space: Where directions are relative to the camera. 
+ - Image space: Where pixels are located on the screen. 
+The conventions should be:
+```
+Coordinate System      Positive X      Positive Y      Positive Z
+World space            Right           Up              Forward
+Camera space           Right           Up              Forward
+Image space            Right           Down            Into image
+```
+
+## 8/11/2026 22:27
+ChatGPT is recommending I flip the image in the fragment shader. This is because OpenGL may go from the bottom up, whereas DirectX and my path-tracer go from the top down. Current fragment shader: 
+```
+const char* fragmentShaderSource = R"(
+#version 330 core
+in vec2 TexCoord;
+out vec4 FragColor;
+uniform sampler2D screenTex;
+void main() {
+    FragColor = texture(screenTex, TexCoord);
+}
+)";
+```
+New fragment shader: 
+```
+const char* fragmentShaderSource = R"(
+#version 330 core
+in vec2 TexCoord;
+out vec4 FragColor;
+uniform sampler2D screenTex;
+void main() {
+    vec2 flippedUV = vec2(TexCoord.x, 1.0 - TexCoord.y);
+    FragColor = texture(screenTex, flippedUV);
+}
+)";
+```
+With these changes, everything is still displaying correctly. Strange though that I believe it was correct before, and only went upside down today. It may have always been upside down. 

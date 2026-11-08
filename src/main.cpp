@@ -34,7 +34,8 @@ in vec2 TexCoord;
 out vec4 FragColor;
 uniform sampler2D screenTex;
 void main() {
-    FragColor = texture(screenTex, TexCoord);
+    vec2 flippedUV = vec2(TexCoord.x, 1.0 - TexCoord.y);
+    FragColor = texture(screenTex, flippedUV);
 }
 )";
 
@@ -97,7 +98,7 @@ struct RenderState {
     int width;
     int height;
     Camera camera;
-    const Scene* scene;
+    Scene* scene;
     int iterations;
     float invWidth;
     float invHeight;
@@ -409,7 +410,9 @@ void calculatePixel2(int x, int y, unsigned char& r, unsigned char& g, unsigned 
     // } else {
     //     OppY = halfHeight - y;
     // }
-    float OppY = halfHeight - (y + 0.05f);
+    // float OppY = halfHeight - (y + 0.05f);
+    float OppY = halfHeight - (y + 0.5f);
+    // float OppY = (y + 0.5f) - halfHeight;
     rayCameraVector = normalizeRay(glm::vec3(OppX, OppY, Adj));
     glm::vec3 rayWorldVector; // The rays direction relative to the world
     rayWorldVector = 
@@ -476,6 +479,16 @@ void renderChunk(
 
         }
     }
+}
+
+void resetImageAccumulation(
+    std::vector<float>& accumPixels,
+    std::vector<unsigned char>& pixels,
+    RenderState& state
+) {
+    std::fill(accumPixels.begin(), accumPixels.end(), 0.0f);
+    std::fill(pixels.begin(), pixels.end(), 0);
+    state.iterations = 0;
 }
 
 int main() {
@@ -686,7 +699,7 @@ int main() {
 
     std::cout << "Starting application loop" << std::endl;
     while (!glfwWindowShouldClose(window)) {
-        std::cout << "Calculating FPS" << std::endl;
+        // std::cout << "Calculating FPS" << std::endl;
         double now = glfwGetTime();
         frames++;
         if (now - lastTime >= 1.0) {
@@ -695,10 +708,26 @@ int main() {
             lastTime = now;
         }
 
+        // Making things interactive
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
+            state.scene->vertices[0][1] = state.scene->vertices[0][1] + 0.01;
+            std::cout << "Pressed W" << std::endl;
+            std::cout << "state.scene->vertices[0][1] = ";
+            std::cout << state.scene->vertices[0][1] << std::endl;
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
+            state.scene->vertices[0][1] = state.scene->vertices[0][1] - 0.01;
+            std::cout << "Pressed S" << std::endl;
+            std::cout << "state.scene->vertices[0][1] = ";
+            std::cout << state.scene->vertices[0][1] << std::endl;
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+
         unsigned char r, g, b;
 
         // --- Fill pixel buffer with multithreading ---
-        std::cout << "Handling multithreading" << std::endl;
+        // std::cout << "Handling multithreading" << std::endl;
         int numThreads = std::thread::hardware_concurrency();
         if (numThreads == 0) numThreads = 4;  // fallback
 
@@ -708,7 +737,7 @@ int main() {
         int rowsPerThread = state.height / numThreads;
 
         for (int t = 0; t < numThreads; t++) {
-            std::cout << "Creating thread" << std::endl;
+            // std::cout << "Creating thread" << std::endl;
             int startY = t * rowsPerThread;
             int endY = (t == numThreads - 1) ? state.height : startY + rowsPerThread;
 
@@ -723,7 +752,7 @@ int main() {
             threads.emplace_back(
                 [startY, endY, &accumPixels, &pixels, &state]() {
                     try {
-                        std::cout << "Thread started: " << startY << " -> " << endY << std::endl;
+                        // std::cout << "Thread started: " << startY << " -> " << endY << std::endl;
 
                         renderChunk(
                             startY,
@@ -732,19 +761,19 @@ int main() {
                             pixels,
                             state
                         );
-                        std::cout << "Thread finished" << std::endl;
+                        // std::cout << "Thread finished" << std::endl;
                     }
                     catch (const std::exception& e) {
-                        std::cout << "Thread exception: " << e.what() << std::endl;
+                        // std::cout << "Thread exception: " << e.what() << std::endl;
                     }
                     catch (...) {
-                        std::cout << "Unknown thread exception" << std::endl;
+                        // std::cout << "Unknown thread exception" << std::endl;
                     }
                 }
             );
         }
         // Wait for all threads
-        std::cout << "Waiting for threads" << std::endl;
+        // std::cout << "Waiting for threads" << std::endl;
         for (auto& th : threads) {
             if (th.joinable()) {
                 th.join();
@@ -753,12 +782,12 @@ int main() {
         state.iterations++;
 
         // --- Draw FPS ---
-        std::cout << "Drawing FPS" << std::endl;
+        // std::cout << "Drawing FPS" << std::endl;
         std::string fpsText = "FPS: " + std::to_string((int)fps) + "\nHello";
         drawText(10,10,fpsText,pixels,state.width,state.height);
 
         // --- Upload pixels using PBO ---
-        std::cout << "Upload pixels using PBO" << std::endl;
+        // std::cout << "Upload pixels using PBO" << std::endl;
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pboIds[index]);
         glBufferData(GL_PIXEL_UNPACK_BUFFER, state.width*state.height*3, nullptr, GL_STREAM_DRAW); // orphan previous data
         void* ptr = glMapBuffer(GL_PIXEL_UNPACK_BUFFER, GL_WRITE_ONLY);
