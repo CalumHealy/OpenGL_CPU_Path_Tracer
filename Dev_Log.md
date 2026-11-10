@@ -309,3 +309,18 @@ void main() {
 )";
 ```
 With these changes, everything is still displaying correctly. Strange though that I believe it was correct before, and only went upside down today. It may have always been upside down. 
+
+## 8/11/2026 23:26
+While trying to add functionality for moving the camera, I noticed that flipping the image in the shader has flipped the FPS text. I must fix this. 
+
+## 8/11/2026 23:31
+I went back to the original frag shader and changed:
+```
+int i = (y * width + x) * 3;
+```
+in renderChunk() to:
+```
+int flippedY = state.height - 1 - y;
+int i = (flippedY * width + x) * 3;
+```
+This has fixed the issue. 

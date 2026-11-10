@@ -34,8 +34,7 @@ in vec2 TexCoord;
 out vec4 FragColor;
 uniform sampler2D screenTex;
 void main() {
-    vec2 flippedUV = vec2(TexCoord.x, 1.0 - TexCoord.y);
-    FragColor = texture(screenTex, flippedUV);
+    FragColor = texture(screenTex, TexCoord);
 }
 )";
 
@@ -461,7 +460,9 @@ void renderChunk(
 
     for (int y = startY; y < endY; y++) {
         for (int x = 0; x < width; x++) {
-            int i = (y * width + x) * 3;
+            // int i = (y * width + x) * 3;
+            int flippedY = state.height - 1 - y;
+            int i = (flippedY * width + x) * 3;
             unsigned char r, g, b;
 
             calculatePixel2(x, y, r, g, b, state);
@@ -708,19 +709,71 @@ int main() {
             lastTime = now;
         }
 
-        // Making things interactive
+        // Rotating the camera
+
+        if (glfwGetKey(window, GLFW_KEY_J) == GLFW_PRESS) {
+            std::cout << "Pressed J" << std::endl;
+            state.camera.forward = normalizeRay(glm::vec3{-1.0, 0.0, 2.0});
+            state.camera.right = normalizeRay(glm::vec3{2.0, 0.0, 1.0});
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+
+        if (glfwGetKey(window, GLFW_KEY_L) == GLFW_PRESS) {
+            std::cout << "Pressed L" << std::endl;
+            state.camera.forward = normalizeRay(glm::vec3{1.0, 0.0, 2.0});
+            state.camera.right = normalizeRay(glm::vec3{2.0, 0.0, -1.0});
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+
+        // Moving the camera relative to direction
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-            state.scene->vertices[0][1] = state.scene->vertices[0][1] + 0.01;
+            // Rotate the camera upwards
             std::cout << "Pressed W" << std::endl;
-            std::cout << "state.scene->vertices[0][1] = ";
-            std::cout << state.scene->vertices[0][1] << std::endl;
+            state.camera.position = state.camera.position + (state.camera.forward * glm::vec3{0.2,0.2,0.2});
             resetImageAccumulation(accumPixels, pixels, state);
         }
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-            state.scene->vertices[0][1] = state.scene->vertices[0][1] - 0.01;
+            // Rotate the camera upwards
+            std::cout << "Pressed W" << std::endl;
+            state.camera.position = state.camera.position - (state.camera.forward * glm::vec3{0.2,0.2,0.2});
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+
+        // Moving the camera
+        if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) {
+            // state.scene->vertices[0][1] = state.scene->vertices[0][1] + 0.01;
+            std::cout << "Pressed Q" << std::endl;
+            // std::cout << "state.scene->vertices[0][1] = ";
+            // std::cout << state.scene->vertices[0][1] << std::endl;
+            state.camera.position[1] = state.camera.position[1] - 0.1;
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+        if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) {
+            // state.scene->vertices[0][1] = state.scene->vertices[0][1] - 0.01;
+            std::cout << "Pressed E" << std::endl;
+            // std::cout << "state.scene->vertices[0][1] = ";
+            // std::cout << state.scene->vertices[0][1] << std::endl;
+            state.camera.position[1] = state.camera.position[1] + 0.1;
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+            std::cout << "Pressed A" << std::endl;
+            state.camera.position[0] = state.camera.position[0] - 0.1;
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+            std::cout << "Pressed D" << std::endl;
+            state.camera.position[0] = state.camera.position[0] + 0.1;
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+        // if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
+        //     std::cout << "Pressed W" << std::endl;
+        //     state.camera.position[2] = state.camera.position[2] + 0.1;
+        //     resetImageAccumulation(accumPixels, pixels, state);
+        // }
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
             std::cout << "Pressed S" << std::endl;
-            std::cout << "state.scene->vertices[0][1] = ";
-            std::cout << state.scene->vertices[0][1] << std::endl;
+            state.camera.position[2] = state.camera.position[2] - 0.1;
             resetImageAccumulation(accumPixels, pixels, state);
         }
 
