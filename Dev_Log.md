@@ -324,3 +324,21 @@ int flippedY = state.height - 1 - y;
 int i = (flippedY * width + x) * 3;
 ```
 This has fixed the issue. 
+
+## 14/11/2026 20:26
+I have an idea for the rotation of the camera. Vectors should be able to be converted to degrees or radians. 
+
+## 16/11/2026 09:04
+Disregard the previous correspondence. Quaternions. 
+
+## 16/11/2026 10:51
+I'm currently looking at shading triangle faces based on their normals. 
+
+## 16/11/2026 13:03
+I must look into the triangle normals. If they are not already being stored and properly assigned, I might have them computed for each triangle when the program starts, and store them properly, either in the normals list or in the triangle itself. 
+
+## 18/11/2026 18:14
+I'm using a cross product calculation to calculate the normals of the triangles, taking the anticlockwise vertex listing into account. This will make supporting backface culling in the future easy. 
+
+## 18/11/2026 19:08
+I've set the colour values to be multiplied by the cross product of the normal of the triangle and the camera position. Moving the camera causes the triangles to change brightness. This shows that the cross product is working, but perhaps not quite correctly. I'm now going to make more triangles with more extreme angles and set the referenceVector to a random downward vector. 

@@ -67,7 +67,8 @@ struct Camera {
 
 struct Triangle {
     int v0, v1, v2;
-    int normalID;
+    // int normalID;
+    glm::vec3 normal;
     int materialID;
 };
 
@@ -443,9 +444,26 @@ void calculatePixel2(int x, int y, unsigned char& r, unsigned char& g, unsigned 
     }
 
     if (closestHit) {
-        r = state.scene->materials[closestTriangle->materialID].albedo.r * 255;
-        g = state.scene->materials[closestTriangle->materialID].albedo.g * 255;
-        b = state.scene->materials[closestTriangle->materialID].albedo.b * 255;
+        // Implement normal shading
+        // glm::vec3 triangleNormal = state.scene->normals[closestTriangle->normalID];
+        glm::vec3 triangleNormal = closestTriangle->normal;
+        // std::cout << "triangleNormal x: ";
+        // std::cout << triangleNormal.x << std::endl;
+        // std::cout << "triangleNormal y: ";
+        // std::cout << triangleNormal.y << std::endl;
+        // std::cout << "triangleNormal z: ";
+        // std::cout << triangleNormal.z << std::endl;
+
+        glm::vec3 forwardNormal = {0, 0, 1};
+        glm::vec3 referenceVector = state.camera.position;
+        // double dotProduct = glm::dot(triangleNormal, forwardNormal);
+        double dotProduct = glm::dot(triangleNormal, referenceVector);
+        // std::cout << "Dot product: ";
+        // std::cout << dotProduct << std::endl;
+
+        r = state.scene->materials[closestTriangle->materialID].albedo.r * 255 * dotProduct;
+        g = state.scene->materials[closestTriangle->materialID].albedo.g * 255 * dotProduct;
+        b = state.scene->materials[closestTriangle->materialID].albedo.b * 255 * dotProduct;
     }
 }
 
@@ -665,15 +683,39 @@ int main() {
     // scene.triangles.push_back(triangle2);
 
     for (const auto& t : config["SCENE"]["TRIANGLES"]) { // For each triangle in the config file (each triangle will be referenced inside the loop as t)
+        std::cout << "Creating triangle" << std::endl;
         Triangle triangle{ // Create a triangle object
             // Asign values from t (config triangle) to new triangle object
             t["VERTICES"][0].get<int>(),
             t["VERTICES"][1].get<int>(),
             t["VERTICES"][2].get<int>(),
-            t["NORMAL"].get<int>(),
+            // t["NORMAL"].get<int>(),
+            glm::vec3 {1,0,0},
             t["MATERIAL"].get<int>()
         };
+        // Calculate the normal vector
+        std::cout << "Calculating normal vector" << std::endl;
+        glm::vec3 edge1 = scene.vertices[triangle.v1] - scene.vertices[triangle.v0];
+        glm::vec3 edge2 = scene.vertices[triangle.v2] - scene.vertices[triangle.v0];
+        glm::vec3 normal = glm::normalize(glm::cross(edge1, edge2));
+        triangle.normal = normal;
+        std::cout << "Normal vector: ";
+        std::cout << triangle.normal.x;
+        std::cout << ",";
+        std::cout << triangle.normal.y;
+        std::cout << ",";
+        std::cout << triangle.normal.z << std::endl;
+
         scene.triangles.push_back(triangle); // Add new triangle object to scene
+        std::cout << "Pushed to list" << std::endl;
+
+        std::cout << "Triangle: " << std::endl;
+        std::cout << "triangle.normal.x: ";
+        std::cout << triangle.normal.x << std::endl;
+        std::cout << "triangle.normal.y: ";
+        std::cout << triangle.normal.y << std::endl;
+        std::cout << "triangle.normal.z: ";
+        std::cout << triangle.normal.z << std::endl;
     }
 
     // --- Create camera ---
@@ -727,57 +769,83 @@ int main() {
 
         // Moving the camera relative to direction
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-            // Rotate the camera upwards
+            // Move the camera forwards
             std::cout << "Pressed W" << std::endl;
             state.camera.position = state.camera.position + (state.camera.forward * glm::vec3{0.2,0.2,0.2});
             resetImageAccumulation(accumPixels, pixels, state);
         }
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-            // Rotate the camera upwards
+            // Move the camera backwards
             std::cout << "Pressed W" << std::endl;
             state.camera.position = state.camera.position - (state.camera.forward * glm::vec3{0.2,0.2,0.2});
             resetImageAccumulation(accumPixels, pixels, state);
         }
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+            // Move the camera to the left
+            std::cout << "Pressed A" << std::endl;
+            state.camera.position = state.camera.position - (state.camera.right * glm::vec3{0.2,0.2,0.2});
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+            // Move camera to the right
+            std::cout << "Pressed D" << std::endl;
+            state.camera.position = state.camera.position + (state.camera.right * glm::vec3{0.2,0.2,0.2});
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
+        // if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) {
+        //     // Move camera down
+        //     std::cout << "Pressed Q" << std::endl;
+        //     state.camera.position = state.camera.position - (state.camera.up * glm::vec3{0.2,0.2,0.2});
+        //     resetImageAccumulation(accumPixels, pixels, state);
+        // }
+        // if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) {
+        //     // Move camera up
+        //     std::cout << "Pressed E" << std::endl;
+        //     state.camera.position = state.camera.position + (state.camera.up * glm::vec3{0.2,0.2,0.2});
+        //     resetImageAccumulation(accumPixels, pixels, state);
+        // }
 
         // Moving the camera
         if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) {
-            // state.scene->vertices[0][1] = state.scene->vertices[0][1] + 0.01;
             std::cout << "Pressed Q" << std::endl;
-            // std::cout << "state.scene->vertices[0][1] = ";
-            // std::cout << state.scene->vertices[0][1] << std::endl;
             state.camera.position[1] = state.camera.position[1] - 0.1;
             resetImageAccumulation(accumPixels, pixels, state);
         }
         if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) {
-            // state.scene->vertices[0][1] = state.scene->vertices[0][1] - 0.01;
             std::cout << "Pressed E" << std::endl;
-            // std::cout << "state.scene->vertices[0][1] = ";
-            // std::cout << state.scene->vertices[0][1] << std::endl;
             state.camera.position[1] = state.camera.position[1] + 0.1;
             resetImageAccumulation(accumPixels, pixels, state);
         }
-        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-            std::cout << "Pressed A" << std::endl;
-            state.camera.position[0] = state.camera.position[0] - 0.1;
-            resetImageAccumulation(accumPixels, pixels, state);
-        }
-        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-            std::cout << "Pressed D" << std::endl;
-            state.camera.position[0] = state.camera.position[0] + 0.1;
-            resetImageAccumulation(accumPixels, pixels, state);
-        }
+        // if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+        //     std::cout << "Pressed A" << std::endl;
+        //     state.camera.position[0] = state.camera.position[0] - 0.1;
+        //     resetImageAccumulation(accumPixels, pixels, state);
+        // }
+        // if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+        //     std::cout << "Pressed D" << std::endl;
+        //     state.camera.position[0] = state.camera.position[0] + 0.1;
+        //     resetImageAccumulation(accumPixels, pixels, state);
+        // }
         // if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         //     std::cout << "Pressed W" << std::endl;
         //     state.camera.position[2] = state.camera.position[2] + 0.1;
         //     resetImageAccumulation(accumPixels, pixels, state);
         // }
-        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-            std::cout << "Pressed S" << std::endl;
-            state.camera.position[2] = state.camera.position[2] - 0.1;
-            resetImageAccumulation(accumPixels, pixels, state);
-        }
+        // if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
+        //     std::cout << "Pressed S" << std::endl;
+        //     state.camera.position[2] = state.camera.position[2] - 0.1;
+        //     resetImageAccumulation(accumPixels, pixels, state);
+        // }
 
         unsigned char r, g, b;
+
+        if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
+            state.camera.fov = config["FOV"]*1.1;
+            resetImageAccumulation(accumPixels, pixels, state);
+        } else {
+            state.camera.fov = config["FOV"];
+            resetImageAccumulation(accumPixels, pixels, state);
+        }
 
         // --- Fill pixel buffer with multithreading ---
         // std::cout << "Handling multithreading" << std::endl;
